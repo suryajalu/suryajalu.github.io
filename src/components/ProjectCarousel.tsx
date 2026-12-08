@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type TransitionEvent } from 'react';
+import { useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { ProjectItem } from '../data/portfolio';
 import { ProjectThumbnail } from './ProjectThumbnail';
 
@@ -44,100 +44,42 @@ function ArrowIcon() {
   );
 }
 
-const SWIPE_THRESHOLD = 50;
-
 export function ProjectCarousel({ projects, onOpenDetail }: ProjectCarouselProps) {
   const count = projects.length;
-  const [pos, setPos] = useState(count);
-  const [animated, setAnimated] = useState(true);
-  const [paused, setPaused] = useState(false);
+  const [index, setIndex] = useState(0);
 
-  const realIndex = count === 0 ? 0 : ((pos % count) + count) % count;
-  const active = projects[realIndex];
-  const extended = [...projects, ...projects, ...projects];
+  // Indeks selalu dijepit ke rentang yang valid: tidak ada posisi liar
+  // yang bisa menggeser track keluar dari viewport.
+  const activeIndex = Math.max(0, Math.min(index, count - 1));
+  const active = projects[activeIndex];
+  const isFirst = activeIndex === 0;
+  const isLast = activeIndex === count - 1;
 
-  const drag = useRef({ down: false, startX: 0, moved: false });
-
-  useEffect(() => {
-    if (!animated) {
-      const id = requestAnimationFrame(() => {
-        requestAnimationFrame(() => setAnimated(true));
-      });
-      return () => cancelAnimationFrame(id);
-    }
-  }, [animated]);
-
-  useEffect(() => {
-    if (count === 0 || paused) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const id = window.setInterval(() => {
-      setAnimated(true);
-      setPos((prev) => prev + 1);
-    }, 3200);
-
-    return () => window.clearInterval(id);
-  }, [count, paused]);
-
-  const go = (nextPos: number) => {
-    setAnimated(true);
-    setPos(nextPos);
-  };
-
-  const goToReal = (target: number) => {
-    const diffRaw = target - realIndex;
-    let diff = diffRaw;
-    if (diff > count / 2) diff -= count;
-    if (diff < -count / 2) diff += count;
-    go(pos + diff);
-  };
-
-  const handleTransitionEnd = (event: TransitionEvent<HTMLDivElement>) => {
-    if (event.target !== event.currentTarget || count === 0) return;
-    if (pos < count) {
-      setAnimated(false);
-      setPos(pos + count);
-    } else if (pos >= count * 2) {
-      setAnimated(false);
-      setPos(pos - count);
-    }
-  };
-
-  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    drag.current = { down: true, startX: event.clientX, moved: false };
-  };
-
-  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (!drag.current.down) return;
-    if (Math.abs(event.clientX - drag.current.startX) > 10) drag.current.moved = true;
-  };
-
-  const handlePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
-    if (!drag.current.down) return;
-    const dx = event.clientX - drag.current.startX;
-    drag.current.down = false;
-    if (Math.abs(dx) > SWIPE_THRESHOLD) go(pos + (dx < 0 ? 1 : -1));
+  const goTo = (next: number) => {
+    setIndex(Math.max(0, Math.min(count - 1, next)));
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
-      go(pos - 1);
+      goTo(activeIndex - 1);
     } else if (event.key === 'ArrowRight') {
       event.preventDefault();
-      go(pos + 1);
+      goTo(activeIndex + 1);
     }
   };
 
   const viewportVars = {
     '--w': 'min(78vw, 860px)',
     '--step': 'calc(var(--w) * 0.8)',
+    WebkitMaskImage: 'linear-gradient(to right, transparent, black 10%, black 90%, transparent)',
+    maskImage: 'linear-gradient(to right, transparent, black 10%, black 90%, transparent)',
   } as CSSProperties;
 
   const trackStyle: CSSProperties = {
     marginLeft: '50%',
     width: 'max-content',
-    transform: `translateX(calc(var(--w) / -2 - ${pos} * var(--step)))`,
+    transform: `translateX(calc(var(--w) / -2 - ${activeIndex} * var(--step)))`,
   };
 
   if (!active) return null;
@@ -149,10 +91,6 @@ export function ProjectCarousel({ projects, onOpenDetail }: ProjectCarouselProps
       aria-label="Daftar proyek"
       tabIndex={0}
       onKeyDown={handleKeyDown}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
       className="outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
     >
       <style>{`
@@ -163,60 +101,32 @@ export function ProjectCarousel({ projects, onOpenDetail }: ProjectCarouselProps
       `}</style>
 
       {/* Viewport: slide tengah fokus, slide samping mengintip */}
-      <div
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
-        onPointerLeave={handlePointerEnd}
-        onDragStart={(event) => event.preventDefault()}
-        style={{ ...viewportVars, touchAction: 'pan-y' }}
-        className="overflow-hidden py-8 select-none [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]"
-      >
+      <div style={viewportVars} className="overflow-hidden py-8">
         <div
-          className={`flex items-center ${animated ? 'transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]' : ''}`}
+          className="flex items-center transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={trackStyle}
-          onTransitionEnd={handleTransitionEnd}
         >
-          {extended.map((project, i) => {
-            const isActive = i === pos;
+          {projects.map((project, i) => {
+            const isActive = i === activeIndex;
             return (
               <div
-                key={`${project.slug}-${i}`}
-                role={isActive ? 'group' : 'button'}
-                aria-roledescription={isActive ? 'slide' : undefined}
-                aria-label={
-                  isActive
-                    ? `${realIndex + 1} dari ${count}: ${project.title}`
-                    : `Tampilkan proyek ${project.title}`
-                }
-                tabIndex={isActive ? -1 : 0}
-                onClick={() => {
-                  if (drag.current.moved || isActive) return;
-                  go(i);
-                }}
-                onKeyDown={(event) => {
-                  if (!isActive && (event.key === 'Enter' || event.key === ' ')) {
-                    event.preventDefault();
-                    go(i);
-                  }
-                }}
+                key={project.slug}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${i + 1} dari ${count}: ${project.title}`}
+                aria-hidden={isActive ? undefined : true}
                 style={{ marginRight: 'calc(var(--step) - var(--w))' }}
-                className={`relative w-[var(--w)] shrink-0 overflow-hidden rounded-2xl border bg-[var(--surface)] ${
-                  animated ? 'transition-[transform,filter,opacity,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]' : ''
-                } ${
+                className={`relative w-[var(--w)] shrink-0 overflow-hidden rounded-2xl border bg-[var(--surface)] transition-[transform,filter,opacity,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                   isActive
-                    ? 'z-10 scale-100 cursor-default border-[var(--border-strong)] opacity-100 shadow-2xl'
-                    : 'z-0 scale-[0.78] cursor-pointer border-[var(--border)] opacity-60 brightness-75 grayscale hover:opacity-80'
+                    ? 'z-10 border-[var(--border-strong)] opacity-100 shadow-2xl'
+                    : 'z-0 scale-[0.78] border-[var(--border)] opacity-60 brightness-75 grayscale'
                 }`}
               >
-                <div className={isActive ? '' : 'pointer-events-none'}>
-                  <ProjectThumbnail
-                    src={project.thumbnail}
-                    alt={project.thumbnailAlt}
-                    priority={i >= count && i < count * 2}
-                  />
-                </div>
+                <ProjectThumbnail
+                  src={project.thumbnail}
+                  alt={project.thumbnailAlt}
+                  priority={Math.abs(i - activeIndex) <= 1}
+                />
               </div>
             );
           })}
@@ -224,29 +134,30 @@ export function ProjectCarousel({ projects, onOpenDetail }: ProjectCarouselProps
       </div>
 
       {/* Kontrol: panah kiri, titik indikator, panah kanan */}
-      <div className="mt-2 flex items-center justify-center gap-5">
+      <div className="mt-2 flex items-center justify-center gap-3 sm:gap-5">
         <button
           type="button"
-          onClick={() => go(pos - 1)}
+          onClick={() => goTo(activeIndex - 1)}
+          disabled={isFirst}
           aria-label="Proyek sebelumnya"
-          className="inline-flex size-12 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          className="inline-flex size-12 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] disabled:border-[var(--border)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--ink-muted)] disabled:opacity-50"
         >
           <Chevron direction="left" />
         </button>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center">
           {projects.map((project, i) => (
             <button
               key={project.slug}
               type="button"
-              onClick={() => goToReal(i)}
+              onClick={() => goTo(i)}
               aria-label={`Proyek ${i + 1}: ${project.title}`}
-              aria-current={i === realIndex ? 'true' : undefined}
-              className="group flex h-6 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              aria-current={i === activeIndex ? 'true' : undefined}
+              className="group flex h-11 min-w-11 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             >
               <span
                 className={`block h-2 rounded-full transition-all duration-500 ${
-                  i === realIndex
+                  i === activeIndex
                     ? 'w-8 bg-[var(--accent)]'
                     : 'w-2 bg-[var(--border-strong)] group-hover:bg-[var(--ink-muted)]'
                 }`}
@@ -257,9 +168,10 @@ export function ProjectCarousel({ projects, onOpenDetail }: ProjectCarouselProps
 
         <button
           type="button"
-          onClick={() => go(pos + 1)}
+          onClick={() => goTo(activeIndex + 1)}
+          disabled={isLast}
           aria-label="Proyek berikutnya"
-          className="inline-flex size-12 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+          className="inline-flex size-12 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--ink)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] disabled:border-[var(--border)] disabled:bg-[var(--surface-muted)] disabled:text-[var(--ink-muted)] disabled:opacity-50"
         >
           <Chevron direction="right" />
         </button>

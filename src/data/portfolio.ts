@@ -38,10 +38,11 @@ export interface ProjectItem {
 export interface CertificationItem {
   title: string;
   issuer: string;
-  year: string;
   issued?: string;
   expires?: string;
   credentialUrl?: string;
+  // Hanya untuk sertifikat yang punya badge resmi Credly.
+  credlyBadgeUrl?: string;
 }
 
 export interface ResumeEntry {
@@ -207,14 +208,12 @@ export const certificationsData: CertificationItem[] = [
   {
     title: 'Enterprise Cyber Academy Bootcamp - Certificate of Achievement',
     issuer: 'Punggawa Cyber Academy',
-    year: '2026',
     issued: 'Sep 2026',
     credentialUrl: 'https://verify.punggawa.academy/verify/5JWTi6medxHYCDPivTLaau?sig=k1.4a06c8e49a5778bc4b09b913936fccad57885449441e3e47589ff4b2e6515dcb',
   },
   {
     title: 'Prompt Engineering untuk Software Developer',
     issuer: 'Dicoding Indonesia',
-    year: '2026',
     issued: 'Jul 2026',
     expires: 'Jul 2029',
     credentialUrl: 'https://www.dicoding.com/certificates/QLZ99WVR9Z5D',
@@ -222,39 +221,34 @@ export const certificationsData: CertificationItem[] = [
   {
     title: 'IT Customer Support Basics',
     issuer: 'Cisco Networking Academy',
-    year: '2026',
     issued: 'Jul 2026',
     credentialUrl: 'https://www.credly.com/badges/be13fe61-aa73-448b-a5cc-89604b1703e5',
+    credlyBadgeUrl: 'https://images.credly.com/size/340x340/images/474a03c6-b5e1-44df-b313-adf0fed6c531/blob',
   },
   // 5 sertifikat tanpa kredensial (teks saja)
   {
     title: 'HCIA-Security V4.0 Course (Indonesian)',
     issuer: 'Huawei ICT Academy',
-    year: '2026',
     issued: 'Nov 2026',
   },
   {
     title: 'Cybersecurity - Huawei (Digital Talent Academy)',
     issuer: 'Digital Talent Scholarship',
-    year: '2026',
     issued: 'Aug 2026',
   },
   {
     title: 'Cybersecurity - Google (Digital Talent Academy)',
     issuer: 'Digital Talent Scholarship',
-    year: '2026',
     issued: 'Jul 2026',
   },
   {
     title: 'Artificial Intelligence',
     issuer: 'BISA AI Academy (PT BISA ARTIFISIAL INDONESIA)',
-    year: '2026',
     issued: 'Jul 2026',
   },
   {
     title: 'Computer Operator Technician (Digital Talent Academy)',
     issuer: 'Digital Talent Scholarship',
-    year: '2026',
     issued: 'Jul 2026',
   },
 ];

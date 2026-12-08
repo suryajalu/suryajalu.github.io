@@ -119,7 +119,8 @@ export function HeroSection({ profile }: HeroSectionProps) {
                     alt={profile.avatarAlt}
                     width={480}
                     height={480}
-                    fetchPriority="high"
+                    // React 18 membuang prop camelCase ini; atribut lowercase yang benar-benar dirender.
+                    {...{ fetchpriority: 'high' }}
                     onError={() => setAvatarFailed(true)}
                     className="h-full w-full object-cover object-[50%_20%]"
                   />

@@ -29,11 +29,11 @@ export function CertificationsSection({ certifications }: CertificationsSectionP
           {certifications.map((item, index) => (
             <Reveal
               as="li"
-              key={`${item.title}-${item.year}`}
+              key={item.title}
               delay={index * 90}
-              className="flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:flex-row sm:items-start sm:justify-between"
+              className="flex items-start justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4"
             >
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-[var(--ink)] sm:text-base">{item.title}</p>
                 <p className="text-sm text-[var(--ink-muted)]">{item.issuer}</p>
                 {item.issued || item.expires ? (
@@ -55,9 +55,25 @@ export function CertificationsSection({ certifications }: CertificationsSectionP
                 ) : null}
               </div>
 
-              <span className="font-mono-meta text-xs font-medium tracking-wider text-[var(--ink-muted)] sm:pt-1">
-                {item.year}
-              </span>
+              {item.credlyBadgeUrl ? (
+                <a
+                  href={item.credentialUrl ?? item.credlyBadgeUrl}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  aria-label={`Buka badge Credly: ${item.title}`}
+                  className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                >
+                  <img
+                    src={item.credlyBadgeUrl}
+                    alt={`Badge Credly: ${item.title}`}
+                    width={96}
+                    height={96}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-20 rounded-lg sm:size-24"
+                  />
+                </a>
+              ) : null}
             </Reveal>
           ))}
         </ul>
