@@ -1,0 +1,33 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Build & dependencies
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+
+# dependencies & build
+node_modules
+dist
+
+# file internal (lokal aja)
+.agents/
+agents/
+AGENTS.md
+DESIGN.md
+PRD.md
+
+# lain-lain
+.env
+.env.*
+*.log
+.DS_Store
